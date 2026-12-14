@@ -11,7 +11,7 @@ window.supabaseClient={rpc:async(n,a)=>{
 }};
 (function(){
   const qs=new URLSearchParams(location.search);
-  const TOKEN=qs.get('stmt');
+  const TOKEN=qs.get('s')||qs.get('stmt');
   const h=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const waitClient=(cb,max)=>{let n=0;(function p(){if(window.supabaseClient&&window.supabaseClient.rpc)return cb(window.supabaseClient);if(++n<(max||80))setTimeout(p,400);else cb(null);})();};
 

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 
 <html data-theme="light" dir="rtl" lang="fa">
-<head><script>if(/[?&]stmt=/.test(location.search)){document.documentElement.classList.add("stmt-mode");if(/^https?:$/.test(location.protocol))location.replace("s.html"+location.search);}</script><style>html.stmt-mode body>*:not(#stmtPublic){display:none!important}html.stmt-mode,html.stmt-mode body{overflow:auto!important;height:auto!important;position:static!important}</style>
+<head><script>if(/[?&](s|stmt)=/.test(location.search)){document.documentElement.classList.add("stmt-mode");if(/^https?:$/.test(location.protocol))location.replace("s.html"+location.search);}</script><style>html.stmt-mode body>*:not(#stmtPublic){display:none!important}html.stmt-mode,html.stmt-mode body{overflow:auto!important;height:auto!important;position:static!important}</style>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta content="#6366f1" name="theme-color"/>
@@ -31307,7 +31307,7 @@ table tbody tr:hover td{background:rgba(99,102,241,.07)!important}
       if(k==='addlink'){addLinkToText();toast('لینک به پیام اضافه شد');return;}
       if(k==='rmlink'){
         if(!confirm('لینک غیرفعال شود؟ هر کس این آدرس را داشته باشد دیگر چیزی نمی‌بیند.'))return;
-        try{await SH.revoke(p);ta.value=ta.value.split('\n').filter(l=>!l.includes('?stmt=')).join('\n').replace(/\n{3,}/g,'\n\n');toast('لینک غیرفعال شد');}
+        try{await SH.revoke(p);ta.value=ta.value.split('\n').filter(l=>!/\?(s|stmt)=/.test(l)).join('\n').replace(/\n{3,}/g,'\n\n');toast('لینک غیرفعال شد');}
         catch(e){toast('غیرفعال‌سازی انجام نشد: '+(e&&e.message||e));}
         renderLink();return;
       }
@@ -31490,7 +31490,7 @@ table tbody tr:hover td{background:rgba(99,102,241,.07)!important}
     return 'https://sajjadabdollahi110-lgtm.github.io/hesab/';
   };
   const setBase=v=>{try{localStorage.setItem('vesta_stmt_base',String(v||'').trim());}catch(e){}};
-  const linkFor=t=>{const b=getBase();return b?b+'?stmt='+t:'';};
+  const linkFor=t=>{const b=getBase();return b?b.replace(/index\.html$/,'')+'?s='+t.slice(0,12):'';};
 
   function buildSnapshot(p){
     const today=(typeof todayJalali==='function')?todayJalali():'';
