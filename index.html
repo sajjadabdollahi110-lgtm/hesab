@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>صورت‌حساب</title>
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<style>html,body{margin:0;font-family:Tahoma,"Vazirmatn","Segoe UI",system-ui,sans-serif}</style></head>
+<body><div id="stmtPublic">
+<style>
+#stmtPublic{--bg:#f4f6fb;--card:#fff;--tx:#0f172a;--mu:#64748b;--bd:#e2e8f0;--gr:#059669;--rd:#dc2626;--am:#d97706;min-height:100vh;background:var(--bg);color:var(--tx);direction:rtl;font-family:inherit;padding:16px 12px 40px;box-sizing:border-box}
+@media(prefers-color-scheme:dark){#stmtPublic{--bg:#0b1220;--card:#131c2e;--tx:#e5e7eb;--mu:#94a3b8;--bd:#25324a;--gr:#34d399;--rd:#f87171;--am:#fbbf24}}
+#stmtPublic .wrap{max-width:760px;margin:0 auto}
+#stmtPublic .card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;margin-bottom:12px}
+#stmtPublic h1{font-size:17px;margin:0 0 4px}#stmtPublic .mu{color:var(--mu);font-size:12px;line-height:1.9}
+#stmtPublic .big{font-size:26px;font-weight:900;margin:6px 0}
+#stmtPublic .g{color:var(--gr)}#stmtPublic .r{color:var(--rd)}#stmtPublic .a{color:var(--am)}
+#stmtPublic table{width:100%;border-collapse:collapse;font-size:12.5px}
+#stmtPublic th,#stmtPublic td{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:right;vertical-align:top}
+#stmtPublic th{color:var(--mu);font-weight:700;font-size:11px;white-space:nowrap}
+#stmtPublic .scroll{overflow-x:auto}
+#stmtPublic .item{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--bd);font-size:13px}
+#stmtPublic .tag{display:inline-block;border-radius:99px;padding:1px 8px;font-size:10.5px;font-weight:800;background:rgba(220,38,38,.12);color:var(--rd)}
+#stmtPublic .btn{display:inline-block;border:1px solid var(--bd);background:transparent;color:inherit;border-radius:12px;padding:9px 14px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;margin-inline-end:6px}
+@media print{#stmtPublic .noprint{display:none}#stmtPublic{background:#fff;color:#000}}
+</style><div class="wrap"><div class="card" id="spHead"><div class="mu">در حال دریافت صورت‌حساب…</div></div><div id="spBody"></div>
+<div class="mu" style="text-align:center;margin-top:16px">این صفحه فقط برای مشاهده است و امکان تغییر اطلاعات ندارد.</div></div>
+</div>
+<script>
+const SUPABASE_URL='https://oahoubtmojlfmtqiofug.supabase.co';
+const SUPABASE_KEY='sb_publishable_QjQW7bEYrJwpNs715i_5eQ_bGjJGHPH';
+const h=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TOKEN=new URLSearchParams(location.search).get('stmt');
+    const fa=n=>Number(n||0).toLocaleString('fa-IR',{maximumFractionDigits:0});
+    const render=(s)=>{
+      const toman=s.unit==='toman',unit=toman?'تومان':'ریال';
+      const m=v=>fa(toman?Math.round(Math.abs(v)/10):Math.abs(v))+' '+unit;
+      const b=Number(s.balance||0),owner=h(s.ownerName||'طرف مقابل');
+      let cls='g',txt='حساب شما تسویه است';
+      if(Math.abs(b)>=0.5){ if(b>0){cls='g';txt=`${owner} به شما ${m(b)} بدهکار است`;}else{cls='r';txt=`شما به ${owner} ${m(b)} بدهکارید`;} }
+      document.getElementById('spHead').innerHTML=`<h1>صورت‌حساب ${h(s.partnerName)}</h1><div class="mu">نزد ${owner} — تا تاریخ ${h(s.asOf||'')}</div><div class="big ${cls}">${txt}</div>`+
+        (s.ownerPhone?`<div class="noprint" style="margin-top:8px"><a class="btn" href="tel:${h(String(s.ownerPhone).replace(/[^\d+]/g,''))}">📞 تماس با ${owner}</a><button class="btn" onclick="window.print()">🖨️ چاپ</button></div>`:`<div class="noprint" style="margin-top:8px"><button class="btn" onclick="window.print()">🖨️ چاپ</button></div>`);
+      let html='';
+      const open=Array.isArray(s.open)?s.open:[];
+      if(open.length){
+        html+=`<div class="card"><b style="font-size:14px">موارد باز</b>`+open.map(o=>{
+          const late=o.dueDate&&s.asOf&&o.dueDate<s.asOf;
+          return `<div class="item"><span>${o.side==='debt'?'طلب شما':'بدهی شما'}${o.desc?` — ${h(o.desc)}`:''}${o.dueDate?`<div class="mu">سررسید ${h(o.dueDate)} ${late?'<span class="tag">گذشته</span>':''}</div>`:''}</span><b class="${o.side==='debt'?'g':'r'}">${m(o.remaining)}</b></div>`;
+        }).join('')+`</div>`;
+      }
+      const rows=Array.isArray(s.rows)?s.rows:[];
+      html+=`<div class="card"><b style="font-size:14px">ریز حساب</b><div class="scroll"><table><thead><tr><th>تاریخ</th><th>شرح</th><th>مبلغ</th><th>مانده</th></tr></thead><tbody>`+
+        (rows.length?rows.slice().reverse().map(r=>{
+          const e=Number(r.effect||0),bal=Number(r.balance||0);
+          return `<tr><td>${h(r.date||'-')}</td><td>${h(r.title||'')}${r.desc?`<div class="mu">${h(r.desc)}</div>`:''}</td><td class="${e>0?'g':'r'}">${e>0?'▲':'▼'} ${m(e)}</td><td>${Math.abs(bal)<0.5?'—':`<span class="${bal>0?'g':'r'}">${m(bal)}</span><div class="mu">${bal>0?'طلب شما':'بدهی شما'}</div>`}</td></tr>`;
+        }).join(''):'<tr><td colspan="4" class="mu">عملیاتی ثبت نشده است.</td></tr>')+
+        `</tbody></table></div><div class="mu" style="margin-top:8px">▲ افزایش طلب شما &nbsp; ▼ کاهش طلب شما (پرداخت یا دریافت)</div></div>`;
+      if(s.updatedAt)html+=`<div class="mu" style="text-align:center">آخرین بروزرسانی: ${h(new Date(s.updatedAt).toLocaleString('fa-IR'))}</div>`;
+      document.getElementById('spBody').innerHTML=html;
+      try{document.title='صورت‌حساب '+(s.partnerName||'');}catch(e){}
+    };
+
+(async()=>{
+  const head=document.getElementById('spHead');
+  if(!TOKEN){head.innerHTML='<h1>لینک ناقص است</h1><div class="mu">آدرس صفحه باید شامل کد صورت‌حساب باشد.</div>';return;}
+  try{
+    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/get_partner_statement',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_token:TOKEN})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const data=await r.json();
+    if(!data){head.innerHTML='<h1>لینک معتبر نیست</h1><div class="mu">این لینک وجود ندارد یا توسط صاحب حساب غیرفعال شده است.</div>';return;}
+    render(data);
+    let last=data.updatedAt;
+    const tick=async()=>{
+      if(document.hidden)return;
+      try{
+        const x=await fetch(SUPABASE_URL+'/rest/v1/rpc/get_partner_statement_live',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_token:TOKEN})});
+        if(!x.ok)return;
+        const d=await x.json();
+        if(!d){document.getElementById('spBody').innerHTML='';head.innerHTML='<h1>لینک غیرفعال شده است</h1>';return;}
+        if(d.updatedAt!==last){last=d.updatedAt;render(d);}
+      }catch(e){}
+    };
+    setInterval(tick,20000);
+    document.addEventListener('visibilitychange',tick);
+  }catch(e){head.innerHTML='<div class="mu">خطا در دریافت اطلاعات. کمی بعد دوباره تلاش کنید.</div>';console.warn(e);}
+})();
+</script></body></html>
