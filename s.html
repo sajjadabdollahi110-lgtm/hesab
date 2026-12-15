@@ -30,6 +30,8 @@ window.supabaseClient={rpc:async(n,a)=>{
 #stmtPublic th,#stmtPublic td{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:right;vertical-align:top}
 #stmtPublic th{color:var(--mu);font-weight:700;font-size:11px;white-space:nowrap}
 #stmtPublic .scroll{overflow-x:auto}
+#stmtPublic .chip{border:1px solid var(--bd);background:transparent;color:inherit;border-radius:99px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+#stmtPublic .chip.on{background:var(--tx);color:var(--card);border-color:var(--tx)}
 #stmtPublic .item{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--bd);font-size:13px}
 #stmtPublic .tag{display:inline-block;border-radius:99px;padding:1px 8px;font-size:10.5px;font-weight:800;background:rgba(220,38,38,.12);color:var(--rd)}
 #stmtPublic .btn{display:inline-block;border:1px solid var(--bd);background:transparent;color:inherit;border-radius:12px;padding:9px 14px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;margin-inline-end:6px}
@@ -64,6 +66,39 @@ window.supabaseClient={rpc:async(n,a)=>{
         b.disabled=false;
       };
     };
+    const flt={kinds:new Set(),from:'',to:'',q:''};
+    const lat=v=>String(v||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    const dkey=v=>{const a=lat(v).trim().split(/[\/\-.]/);return a.length===3&&a[0].length===4?a[0]+a[1].padStart(2,'0')+a[2].padStart(2,'0'):'';};
+    const kindOf=r=>String(r.title||'سایر').replace(/\s*✅.*$/,'');
+    const setupFilter=(list,m)=>{
+      const card=document.getElementById('spLedger');
+      if(!card||!list.length)return;
+      const kinds=[...new Set(list.map(kindOf))];
+      flt.kinds.forEach(k=>{if(!kinds.includes(k))flt.kinds.delete(k);});
+      const box=document.createElement('div');box.className='noprint';
+      const inp='box-sizing:border-box;min-width:0;border-radius:10px;padding:8px;font:inherit;font-size:13px;background:var(--bg);color:var(--tx);border:1px solid var(--bd)';
+      box.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">'+['',...kinds].map(k=>'<button type="button" class="chip" data-k="'+h(k)+'">'+(h(k)||'همه')+'</button>').join('')+'</div>'+
+        '<div style="display:flex;gap:6px;margin-bottom:6px"><input data-f="from" inputmode="numeric" aria-label="از تاریخ" placeholder="از تاریخ ۱۴۰۵/۰۱/۰۱" style="flex:1;'+inp+'"><input data-f="to" inputmode="numeric" aria-label="تا تاریخ" placeholder="تا تاریخ" style="flex:1;'+inp+'"></div>'+
+        '<input data-f="q" aria-label="جستجو" placeholder="جستجو در شرح" style="width:100%;'+inp+'"><div class="mu" id="spSum" role="status" style="margin:8px 0"></div>';
+      card.insertBefore(box,card.querySelector('.scroll'));
+      const trs=[...card.querySelectorAll('tbody tr')];
+      const apply=()=>{
+        const from=dkey(flt.from),to=dkey(flt.to),q=lat(flt.q).trim();
+        let n=0,up=0,down=0;
+        list.forEach((r,i)=>{
+          const d=dkey(r.date);
+          const ok=(!flt.kinds.size||flt.kinds.has(kindOf(r)))&&(!from||(d&&d>=from))&&(!to||(d&&d<=to))&&(!q||lat((r.title||'')+' '+(r.desc||'')).includes(q));
+          trs[i].style.display=ok?'':'none';
+          if(ok){n++;const e=Number(r.effect||0);if(e>0)up+=e;else down+=e;}
+        });
+        box.querySelectorAll('.chip').forEach(c=>{const on=c.dataset.k?flt.kinds.has(c.dataset.k):!flt.kinds.size;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on);});
+        const active=flt.kinds.size||from||to||q;
+        document.getElementById('spSum').textContent=!active?'':n?n.toLocaleString('fa-IR')+' مورد — ▲ '+m(up)+' ▼ '+m(down):'موردی با این فیلتر پیدا نشد.';
+      };
+      box.querySelectorAll('[data-f]').forEach(i=>{i.value=flt[i.dataset.f];i.oninput=()=>{flt[i.dataset.f]=i.value;apply();};});
+      box.onclick=e=>{const c=e.target.closest('.chip');if(!c)return;const k=c.dataset.k;if(!k)flt.kinds.clear();else if(!flt.kinds.delete(k))flt.kinds.add(k);apply();};
+      apply();
+    };
     const render=(s)=>{
       reply(s);
       const toman=s.unit==='toman',unit=toman?'تومان':'ریال';
@@ -82,14 +117,17 @@ window.supabaseClient={rpc:async(n,a)=>{
         }).join('')+`</div>`;
       }
       const rows=Array.isArray(s.rows)?s.rows:[];
-      html+=`<div class="card"><b style="font-size:14px">ریز حساب</b><div class="scroll"><table><thead><tr><th>تاریخ</th><th>شرح</th><th>مبلغ</th><th>مانده</th></tr></thead><tbody>`+
+      html+=`<div class="card" id="spLedger"><b style="font-size:14px">ریز حساب</b><div class="scroll"><table><thead><tr><th>تاریخ</th><th>شرح</th><th>مبلغ</th><th>مانده</th></tr></thead><tbody>`+
         (rows.length?rows.slice().reverse().map(r=>{
           const e=Number(r.effect||0),bal=Number(r.balance||0);
           return `<tr><td>${h(r.date||'-')}</td><td>${h(r.title||'')}${r.desc?`<div class="mu">${h(r.desc)}</div>`:''}</td><td class="${e>0?'g':'r'}">${e>0?'▲':'▼'} ${m(e)}</td><td>${Math.abs(bal)<0.5?'—':`<span class="${bal>0?'g':'r'}">${m(bal)}</span><div class="mu">${bal>0?'طلب شما':'بدهی شما'}</div>`}</td></tr>`;
         }).join(''):'<tr><td colspan="4" class="mu">عملیاتی ثبت نشده است.</td></tr>')+
         `</tbody></table></div><div class="mu" style="margin-top:8px">▲ افزایش طلب شما &nbsp; ▼ کاهش طلب شما (پرداخت یا دریافت)</div></div>`;
       if(s.updatedAt)html+=`<div class="mu" style="text-align:center">آخرین بروزرسانی: ${h(new Date(s.updatedAt).toLocaleString('fa-IR'))}</div>`;
+      const act=document.activeElement,keep=act&&act.dataset&&act.dataset.f;
       document.getElementById('spBody').innerHTML=html;
+      setupFilter(rows.slice().reverse(),m);
+      if(keep){const i=document.querySelector('[data-f="'+keep+'"]');if(i)i.focus();}
       try{document.title='صورت‌حساب '+(s.partnerName||'');}catch(e){}
     };
     waitClient(async c=>{
